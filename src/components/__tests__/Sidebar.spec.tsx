@@ -17,15 +17,24 @@ vi.mock('storybook/manager-api', () => ({
   }),
 }))
 
-// A component whose meta sets `new`, which Storybook gives it, and one of
-// whose stories removes it.
+// A component whose stories all have `new`, and whose docs entry removes it.
+// Storybook gives a component the tags that all of its stories have,
+// whichever tags its docs entries have, so it gives this one `new`.
 const foo = {
   id: 'foo',
   type: 'component',
   name: 'Foo',
   tags: ['dev', 'test', 'new'],
   depth: 0,
-  children: ['foo--one', 'foo--five-old'],
+  children: ['foo--docs', 'foo--one'],
+} as unknown as API_HashEntry
+const docs = {
+  id: 'foo--docs',
+  type: 'docs',
+  name: 'Docs',
+  tags: ['dev', 'test', 'attached-mdx'],
+  depth: 1,
+  parent: 'foo',
 } as unknown as API_HashEntry
 const one = {
   id: 'foo--one',
@@ -36,20 +45,11 @@ const one = {
   depth: 1,
   parent: 'foo',
 } as unknown as API_HashEntry
-const fiveOld = {
-  id: 'foo--five-old',
-  type: 'story',
-  subtype: 'story',
-  name: 'Five Old',
-  tags: ['dev', 'test'],
-  depth: 1,
-  parent: 'foo',
-} as unknown as API_HashEntry
 
 const renderRows = () =>
   render(
     <ThemeProvider theme={convert(themes.light)}>
-      {[foo, one, fiveOld].map((item) => (
+      {[foo, docs, one].map((item) => (
         <div data-testid={item.id} key={item.id}>
           <Sidebar item={item}>{item.name}</Sidebar>
         </div>
@@ -62,7 +62,7 @@ const rowText = (id: string) => screen.getByTestId(id).textContent
 describe('Sidebar', () => {
   beforeEach(() => {
     manager.config = {}
-    manager.hash = { foo, 'foo--one': one, 'foo--five-old': fiveOld }
+    manager.hash = { foo, 'foo--docs': docs, 'foo--one': one }
   })
 
   it('shows the badges of the tags Storybook gives a component, without legacyTagIntersection', () => {
@@ -71,25 +71,25 @@ describe('Sidebar', () => {
     renderRows()
 
     expect(rowText('foo')).toBe('FooNew')
+    expect(rowText('foo--docs')).toBe('Docs')
     expect(rowText('foo--one')).toBe('One')
-    expect(rowText('foo--five-old')).toBe('Five Old')
   })
 
-  it('leaves a badge to the stories of a component when one of them lacks its tag, with legacyTagIntersection', () => {
+  it('leaves a badge to the stories of a component when its docs entry lacks the tag, with legacyTagIntersection', () => {
     manager.config = { tagBadgesOptions: { legacyTagIntersection: true } }
 
     renderRows()
 
     expect(rowText('foo')).toBe('Foo')
+    expect(rowText('foo--docs')).toBe('Docs')
     expect(rowText('foo--one')).toBe('OneNew')
-    expect(rowText('foo--five-old')).toBe('Five Old')
   })
 
-  it('leaves a badge to the stories of a component when one of them lacks its tag by default', () => {
+  it('leaves a badge to the stories of a component when its docs entry lacks the tag by default', () => {
     renderRows()
 
     expect(rowText('foo')).toBe('Foo')
+    expect(rowText('foo--docs')).toBe('Docs')
     expect(rowText('foo--one')).toBe('OneNew')
-    expect(rowText('foo--five-old')).toBe('Five Old')
   })
 })

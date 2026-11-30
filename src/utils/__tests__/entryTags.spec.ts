@@ -37,33 +37,45 @@ const toApi = (hash: Hash, refs: Record<string, Hash> = {}) =>
       refId ? refs[refId]?.[id] : hash[id],
   }) as unknown as API
 
-// A component whose meta sets `new`, and one of whose stories removes it.
-// Storybook gives the component `new` here, as if it read it from the meta.
+// A sidebar index as Storybook builds it. Storybook gives a component the
+// tags that all of its stories and story tests have, whichever tags its docs
+// entries have, and gives a group the tags that all of its children have.
 const hash = toHash([
-  branch('group', 'forms', [], ['foo', 'bar', 'forms--docs']),
+  branch(
+    'group',
+    'forms',
+    ['dev', 'test', 'new'],
+    ['foo', 'bar', 'forms--docs'],
+  ),
+  // The docs entry of `foo` removes `new`, which all of its stories have.
   branch(
     'component',
     'foo',
     ['dev', 'test', 'new'],
-    ['foo--one', 'foo--two', 'foo--five-old', 'foo--six'],
+    ['foo--docs', 'foo--one', 'foo--two'],
   ),
+  leaf('docs', 'foo--docs', ['dev', 'test', 'attached-mdx']),
   leaf('story', 'foo--one', ['dev', 'test', 'new']),
   leaf('story', 'foo--two', ['dev', 'test', 'new']),
-  leaf('story', 'foo--five-old', ['dev', 'test']),
-  leaf('story', 'foo--six', ['dev', 'test', 'new']),
-  branch('component', 'bar', ['dev'], ['bar--docs', 'bar--one', 'bar--two']),
-  leaf('docs', 'bar--docs', ['dev', 'test', 'new', 'beta']),
-  leaf('story', 'bar--one', ['dev', 'test', 'new', 'beta'], {
+  // All the entries of `bar` have `new`.
+  branch(
+    'component',
+    'bar',
+    ['dev', 'test', 'new'],
+    ['bar--docs', 'bar--one', 'bar--two'],
+  ),
+  leaf('docs', 'bar--docs', ['dev', 'test', 'new', 'autodocs']),
+  leaf('story', 'bar--one', ['dev', 'test', 'new'], {
     children: ['bar--one:renders', 'bar--one:submits'],
   }),
-  leaf('story', 'bar--one:renders', ['dev', 'test', 'new', 'beta'], {
+  leaf('story', 'bar--one:renders', ['dev', 'test', 'new'], {
     subtype: 'test',
   }),
-  leaf('story', 'bar--one:submits', ['dev', 'test', 'new', 'beta'], {
+  leaf('story', 'bar--one:submits', ['dev', 'test', 'new'], {
     subtype: 'test',
   }),
-  leaf('story', 'bar--two', ['dev', 'test', 'new', 'beta']),
-  leaf('docs', 'forms--docs', ['dev', 'test', 'unattached-mdx', 'beta']),
+  leaf('story', 'bar--two', ['dev', 'test', 'new']),
+  leaf('docs', 'forms--docs', ['dev', 'test', 'new', 'unattached-mdx']),
 ])
 const api = toApi(hash)
 
@@ -71,38 +83,21 @@ describe('getEntryTags', () => {
   const legacyTagSuite = (flag: { legacyTagIntersection?: boolean }) => () => {
     const legacy = { api, ...flag }
 
-    it('gives a component the tags that all of its stories have', () => {
+    it('removes from a component a tag that one of its docs entries lacks', () => {
       expect(getEntryTags(hash.foo, legacy)).toEqual(['dev', 'test'])
     })
 
-    it('gives a component tags that Storybook did not give it', () => {
-      expect(getEntryTags(hash.bar, legacy)).toEqual([
-        'dev',
-        'test',
-        'new',
-        'beta',
-      ])
+    it('keeps the tags that all the entries of a component have', () => {
+      expect(getEntryTags(hash.bar, legacy)).toEqual(['dev', 'test', 'new'])
     })
 
     it('gives a group the tags that all entries below it have', () => {
       expect(getEntryTags(hash.forms, legacy)).toEqual(['dev', 'test'])
     })
 
-    it('removes a tag that a docs entry lacks', () => {
-      const withDocs = toHash([
-        branch('component', 'baz', [], ['baz--docs', 'baz--one']),
-        leaf('docs', 'baz--docs', ['dev']),
-        leaf('story', 'baz--one', ['dev', 'new']),
-      ])
-
-      expect(
-        getEntryTags(withDocs.baz, { ...legacy, api: toApi(withDocs) }),
-      ).toEqual(['dev'])
-    })
-
     it('removes a tag that a story test lacks', () => {
       const withTests = toHash([
-        branch('component', 'baz', [], ['baz--one']),
+        branch('component', 'baz', ['dev'], ['baz--one']),
         leaf('story', 'baz--one', ['dev', 'new'], {
           children: ['baz--one:renders'],
         }),
@@ -115,45 +110,49 @@ describe('getEntryTags', () => {
     })
 
     it('keeps the own tags of docs, story and test entries', () => {
-      const withTests = toHash([
-        leaf('story', 'baz--one', ['dev', 'new'], {
-          children: ['baz--one:renders'],
-        }),
-        leaf('story', 'baz--one:renders', ['dev'], { subtype: 'test' }),
-      ])
-      const options = { ...legacy, api: toApi(withTests) }
-
-      expect(getEntryTags(withTests['baz--one'], options)).toEqual([
+      expect(getEntryTags(hash['foo--docs'], legacy)).toEqual([
         'dev',
-        'new',
+        'test',
+        'attached-mdx',
       ])
-      expect(getEntryTags(withTests['baz--one:renders'], options)).toEqual([
-        'dev',
-      ])
-      expect(getEntryTags(hash['bar--docs'], legacy)).toEqual([
+      expect(getEntryTags(hash['bar--one'], legacy)).toEqual([
         'dev',
         'test',
         'new',
-        'beta',
+      ])
+      expect(getEntryTags(hash['bar--one:renders'], legacy)).toEqual([
+        'dev',
+        'test',
+        'new',
       ])
     })
 
     it('counts the entries that sidebar filters hide', () => {
-      // Sidebar rows only list the children that pass the sidebar filters.
-      const filteredRow = {
-        ...hash.foo,
-        children: ['foo--one', 'foo--two', 'foo--six'],
-      } as API_HashEntry
+      const unfiltered = toHash([
+        branch('component', 'baz', ['dev'], ['baz--one', 'baz--old']),
+        leaf('story', 'baz--one', ['dev', 'new']),
+        leaf('story', 'baz--old', ['dev']),
+      ])
+      // A sidebar row only lists the entries that pass the sidebar filters,
+      // and Storybook computes its tags from these entries alone.
+      const filteredRow = branch(
+        'component',
+        'baz',
+        ['dev', 'new'],
+        ['baz--one'],
+      )
 
-      expect(getEntryTags(filteredRow, legacy)).toEqual(['dev', 'test'])
+      expect(
+        getEntryTags(filteredRow, { ...legacy, api: toApi(unfiltered) }),
+      ).toEqual(['dev'])
     })
 
     it('uses the children a row lists when the manager API does not know the row', () => {
       const row = branch(
         'component',
         'unknown',
-        ['new'],
-        ['foo--one', 'foo--five-old'],
+        ['dev', 'test', 'new'],
+        ['foo--docs', 'foo--one'],
       )
 
       expect(getEntryTags(row, legacy)).toEqual(['dev', 'test'])
@@ -161,7 +160,13 @@ describe('getEntryTags', () => {
 
     it('reads the entries of a composed Storybook from its ref', () => {
       const composed = toHash([
-        branch('component', 'foo', [], ['foo--one']),
+        branch(
+          'component',
+          'foo',
+          ['dev', 'composed'],
+          ['foo--docs', 'foo--one'],
+        ),
+        leaf('docs', 'foo--docs', ['dev', 'attached-mdx']),
         leaf('story', 'foo--one', ['dev', 'composed']),
       ])
       const row = { ...composed.foo, refId: 'design-system' } as API_HashEntry
@@ -171,7 +176,7 @@ describe('getEntryTags', () => {
           ...legacy,
           api: toApi(hash, { 'design-system': composed }),
         }),
-      ).toEqual(['dev', 'composed'])
+      ).toEqual(['dev'])
     })
 
     it('returns the same list for an entry on every call', () => {
@@ -182,14 +187,14 @@ describe('getEntryTags', () => {
     })
 
     it('follows the entries of a sidebar index that Storybook rebuilt', () => {
-      const build = (lastStoryTags: string[]) =>
+      const build = (docsTags: string[]) =>
         toHash([
-          branch('component', 'baz', [], ['baz--one', 'baz--two']),
+          branch('component', 'baz', ['dev', 'new'], ['baz--docs', 'baz--one']),
+          leaf('docs', 'baz--docs', docsTags),
           leaf('story', 'baz--one', ['dev', 'new']),
-          leaf('story', 'baz--two', lastStoryTags),
         ])
-      const before = build(['dev'])
-      const after = build(['dev', 'new'])
+      const before = build(['dev', 'attached-mdx'])
+      const after = build(['dev', 'new', 'attached-mdx'])
 
       expect(
         getEntryTags(before.baz, { ...legacy, api: toApi(before) }),
@@ -200,7 +205,7 @@ describe('getEntryTags', () => {
     })
 
     it('has no tags when no entry below it can be found', () => {
-      const orphans = toHash([branch('group', 'empty', ['new'], ['missing'])])
+      const orphans = toHash([branch('group', 'empty', [], ['missing'])])
 
       expect(
         getEntryTags(orphans.empty, { ...legacy, api: toApi(orphans) }),
@@ -217,7 +222,7 @@ describe('getEntryTags', () => {
       const options = { api, legacyTagIntersection: false }
 
       expect(getEntryTags(hash.foo, options)).toEqual(['dev', 'test', 'new'])
-      expect(getEntryTags(hash.forms, options)).toEqual([])
+      expect(getEntryTags(hash.forms, options)).toEqual(['dev', 'test', 'new'])
     })
   })
 
