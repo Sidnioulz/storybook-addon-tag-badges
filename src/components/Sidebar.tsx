@@ -19,7 +19,7 @@ export interface SidebarProps {
  */
 export const Sidebar: FC<SidebarProps> = ({ children, item }) => {
   const api = useStorybookApi()
-  const { compactSidebar = false, legacyTagIntersection } = readOptions()
+  const { compactSidebar = false, legacyTagIntersection = true } = readOptions()
   const [firstBadge] = useBadgesToDisplay({
     context: 'sidebar',
     legacyTagIntersection,

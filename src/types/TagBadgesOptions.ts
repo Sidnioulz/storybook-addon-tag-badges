@@ -17,7 +17,7 @@ export interface TagBadgesOptions {
    * test entries below them have in common, instead of the tags Storybook
    * gives them. A component or group then only shows a sidebar badge when
    * every entry below it has the badge's tag, whether or not sidebar filters
-   * hide some of these entries. Defaults to `false`.
+   * hide some of these entries. Defaults to `true`.
    */
   legacyTagIntersection?: boolean
 }

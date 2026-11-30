@@ -7,7 +7,7 @@ type Resolve = (id: string) => API_HashEntry | undefined
 export interface EntryTagsOptions {
   /** The manager API, used to find the entries below a component or group. */
   api?: API
-  /** The `legacyTagIntersection` option of the addon. */
+  /** The `legacyTagIntersection` option of the addon (true by default). */
   legacyTagIntersection?: boolean
 }
 
@@ -71,7 +71,7 @@ function intersectDescendantTags(
  */
 export function getEntryTags(
   entry: API_HashEntry,
-  { api, legacyTagIntersection }: EntryTagsOptions,
+  { api, legacyTagIntersection = true }: EntryTagsOptions,
 ): string[] {
   if (!legacyTagIntersection || !api || !isBranch(entry)) {
     return entry.tags
