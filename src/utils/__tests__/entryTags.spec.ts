@@ -66,15 +66,11 @@ const hash = toHash([
   leaf('docs', 'forms--docs', ['dev', 'test', 'unattached-mdx', 'beta']),
 ])
 const api = toApi(hash)
-const legacy = { api, legacyTagIntersection: true }
 
 describe('getEntryTags', () => {
-  it('returns the tags Storybook gives an entry by default', () => {
-    expect(getEntryTags(hash.foo, { api })).toEqual(['dev', 'test', 'new'])
-    expect(getEntryTags(hash.forms, { api })).toEqual([])
-  })
+  const legacyTagSuite = (flag: { legacyTagIntersection?: boolean }) => () => {
+    const legacy = { api, ...flag }
 
-  describe('with legacyTagIntersection', () => {
     it('gives a component the tags that all of its stories have', () => {
       expect(getEntryTags(hash.foo, legacy)).toEqual(['dev', 'test'])
     })
@@ -212,11 +208,23 @@ describe('getEntryTags', () => {
     })
 
     it('returns the tags Storybook gives an entry without the manager API', () => {
-      expect(getEntryTags(hash.foo, { legacyTagIntersection: true })).toEqual([
-        'dev',
-        'test',
-        'new',
-      ])
+      expect(getEntryTags(hash.foo, flag)).toEqual(['dev', 'test', 'new'])
+    })
+  }
+
+  describe('without legacyTagIntersection', () => {
+    it('returns the tags Storybook gives an entry', () => {
+      const options = { api, legacyTagIntersection: false }
+
+      expect(getEntryTags(hash.foo, options)).toEqual(['dev', 'test', 'new'])
+      expect(getEntryTags(hash.forms, options)).toEqual([])
     })
   })
+
+  describe(
+    'with legacyTagIntersection',
+    legacyTagSuite({ legacyTagIntersection: true }),
+  )
+
+  describe('by default', legacyTagSuite({}))
 })

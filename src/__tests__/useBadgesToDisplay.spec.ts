@@ -9,7 +9,12 @@ vi.mock('storybook/manager-api', () => ({
   useStorybookApi: vi.fn(() => ({
     resolveStory: vi.fn().mockImplementation((id, refId) => {
       if (id === 'mock-component') {
-        return { type: 'component', tags: ['test1', 'test2', 'test3'] }
+        return {
+          id,
+          type: 'component',
+          tags: ['test1', 'test2', 'test3'],
+          children: ['mock-story'],
+        }
       }
       if (id === 'mock-story') {
         return {
@@ -19,7 +24,22 @@ vi.mock('storybook/manager-api', () => ({
         }
       }
       if (id === 'mock-composed-component' && refId === 'child-ref') {
-        return { type: 'component', tags: ['test2'] }
+        return {
+          id,
+          refId,
+          type: 'component',
+          tags: ['test2'],
+          children: ['mock-composed-story'],
+        }
+      }
+      if (id === 'mock-composed-story' && refId === 'child-ref') {
+        return {
+          id,
+          refId,
+          type: 'story',
+          parent: 'mock-composed-component',
+          tags: ['test2'],
+        }
       }
       // A component whose meta sets `new`, which Storybook gives it, and one
       // of whose stories removes it.
@@ -37,7 +57,7 @@ vi.mock('storybook/manager-api', () => ({
       if (id === 'mixed-component--old') {
         return { id, type: 'story', parent: 'mixed-component', tags: [] }
       }
-      return { type: 'component', tags: [] }
+      return { type: 'component', tags: [], children: [] }
     }),
   })),
 }))
@@ -479,8 +499,10 @@ describe('useBadgesToDisplay', () => {
       type: 'story',
     }
 
-    it('skips the badge of a story whose component Storybook gives its tag by default', () => {
-      const { result } = renderHook(() => useBadgesToDisplay(story))
+    it('skips the badge of a story whose component Storybook gives its tag when off', () => {
+      const { result } = renderHook(() =>
+        useBadgesToDisplay({ ...story, legacyTagIntersection: false }),
+      )
 
       expect(result.current).toHaveLength(0)
     })
@@ -489,6 +511,12 @@ describe('useBadgesToDisplay', () => {
       const { result } = renderHook(() =>
         useBadgesToDisplay({ ...story, legacyTagIntersection: true }),
       )
+
+      expect(result.current.map(({ tag }) => tag)).toEqual(['new'])
+    })
+
+    it('shows the badge of a story when a sibling story lacks its tag by default', () => {
+      const { result } = renderHook(() => useBadgesToDisplay(story))
 
       expect(result.current.map(({ tag }) => tag)).toEqual(['new'])
     })

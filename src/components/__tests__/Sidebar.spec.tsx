@@ -65,7 +65,9 @@ describe('Sidebar', () => {
     manager.hash = { foo, 'foo--one': one, 'foo--five-old': fiveOld }
   })
 
-  it('shows the badges of the tags Storybook gives a component by default', () => {
+  it('shows the badges of the tags Storybook gives a component, without legacyTagIntersection', () => {
+    manager.config = { tagBadgesOptions: { legacyTagIntersection: false } }
+
     renderRows()
 
     expect(rowText('foo')).toBe('FooNew')
@@ -76,6 +78,14 @@ describe('Sidebar', () => {
   it('leaves a badge to the stories of a component when one of them lacks its tag, with legacyTagIntersection', () => {
     manager.config = { tagBadgesOptions: { legacyTagIntersection: true } }
 
+    renderRows()
+
+    expect(rowText('foo')).toBe('Foo')
+    expect(rowText('foo--one')).toBe('OneNew')
+    expect(rowText('foo--five-old')).toBe('Five Old')
+  })
+
+  it('leaves a badge to the stories of a component when one of them lacks its tag by default', () => {
     renderRows()
 
     expect(rowText('foo')).toBe('Foo')

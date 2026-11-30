@@ -54,10 +54,21 @@ const entry = (tags: string[], extra: Record<string, unknown> = {}) =>
   }) as unknown as API_HashEntry
 
 const api = {
-  resolveStory: (id: string) =>
-    id === 'example-button'
-      ? { id, type: 'component', tags: ['inherited'], depth: 1 }
-      : undefined,
+  resolveStory: (id: string) => {
+    if (id === 'example-button') {
+      return {
+        id,
+        type: 'component',
+        tags: ['inherited'],
+        depth: 1,
+        children: ['example-button--primary'],
+      }
+    }
+    if (id === 'example-button--primary') {
+      return entry(['inherited'])
+    }
+    return undefined
+  },
 } as unknown as API
 
 const sidebar = { isMobile: false, location: 'sidebar' } as const
@@ -152,7 +163,9 @@ describe('renderAriaLabel', () => {
       delete config.tagBadgesOptions
     })
 
-    it('names the badges of the tags Storybook gives a component by default', () => {
+    it('names the badges of the tags Storybook gives a component when off', () => {
+      config.tagBadgesOptions = { legacyTagIntersection: false }
+
       expect(renderAriaLabel(card, cardApi, sidebar)).toBe('Card. Inherited')
       expect(renderAriaLabel(plain, cardApi, sidebar)).toBe('Plain')
     })
@@ -160,6 +173,12 @@ describe('renderAriaLabel', () => {
     it('leaves a badge to the stories of a component when one of them lacks its tag', () => {
       config.tagBadgesOptions = { legacyTagIntersection: true }
 
+      expect(renderAriaLabel(card, cardApi, sidebar)).toBe('Card')
+      expect(renderAriaLabel(plain, cardApi, sidebar)).toBe('Plain. Inherited')
+      expect(renderAriaLabel(old, cardApi, sidebar)).toBe('Old')
+    })
+
+    it('leaves a badge to the stories of a component by default', () => {
       expect(renderAriaLabel(card, cardApi, sidebar)).toBe('Card')
       expect(renderAriaLabel(plain, cardApi, sidebar)).toBe('Plain. Inherited')
       expect(renderAriaLabel(old, cardApi, sidebar)).toBe('Old')
