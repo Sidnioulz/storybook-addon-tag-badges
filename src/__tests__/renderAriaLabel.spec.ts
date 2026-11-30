@@ -130,30 +130,37 @@ describe('renderAriaLabel', () => {
   })
 
   describe('legacyTagIntersection', () => {
-    // A component whose meta sets `inherited`, which Storybook gives it, and
-    // one of whose stories removes it.
+    // A component whose stories all have `inherited`, and whose docs entry
+    // removes it. Storybook gives a component the tags that all of its
+    // stories have, whichever tags its docs entries have.
     const card = {
       id: 'example-card',
       type: 'component',
       name: 'Card',
       tags: ['inherited'],
       depth: 1,
-      children: ['example-card--plain', 'example-card--old'],
+      children: ['example-card--docs', 'example-card--plain'],
+    } as unknown as API_HashEntry
+    const docs = {
+      id: 'example-card--docs',
+      type: 'docs',
+      name: 'Docs',
+      title: 'Example/Card',
+      importPath: './Card.mdx',
+      tags: ['attached-mdx'],
+      depth: 2,
+      parent: 'example-card',
+      prepared: false,
     } as unknown as API_HashEntry
     const plain = entry(['inherited'], {
       id: 'example-card--plain',
       name: 'Plain',
       parent: 'example-card',
     })
-    const old = entry([], {
-      id: 'example-card--old',
-      name: 'Old',
-      parent: 'example-card',
-    })
     const hash: Record<string, API_HashEntry> = {
       [card.id]: card,
+      [docs.id]: docs,
       [plain.id]: plain,
-      [old.id]: old,
     }
     const cardApi = {
       resolveStory: (id: string) => hash[id],
@@ -170,18 +177,18 @@ describe('renderAriaLabel', () => {
       expect(renderAriaLabel(plain, cardApi, sidebar)).toBe('Plain')
     })
 
-    it('leaves a badge to the stories of a component when one of them lacks its tag', () => {
+    it('leaves a badge to the stories of a component when its docs entry lacks the tag', () => {
       config.tagBadgesOptions = { legacyTagIntersection: true }
 
       expect(renderAriaLabel(card, cardApi, sidebar)).toBe('Card')
+      expect(renderAriaLabel(docs, cardApi, sidebar)).toBe('Docs')
       expect(renderAriaLabel(plain, cardApi, sidebar)).toBe('Plain. Inherited')
-      expect(renderAriaLabel(old, cardApi, sidebar)).toBe('Old')
     })
 
     it('leaves a badge to the stories of a component by default', () => {
       expect(renderAriaLabel(card, cardApi, sidebar)).toBe('Card')
+      expect(renderAriaLabel(docs, cardApi, sidebar)).toBe('Docs')
       expect(renderAriaLabel(plain, cardApi, sidebar)).toBe('Plain. Inherited')
-      expect(renderAriaLabel(old, cardApi, sidebar)).toBe('Old')
     })
   })
 })

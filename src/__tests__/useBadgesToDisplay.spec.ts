@@ -41,21 +41,27 @@ vi.mock('storybook/manager-api', () => ({
           tags: ['test2'],
         }
       }
-      // A component whose meta sets `new`, which Storybook gives it, and one
-      // of whose stories removes it.
-      if (id === 'mixed-component') {
+      // A component whose stories all have `new`, and whose docs entry
+      // removes it. Storybook gives a component the tags that all of its
+      // stories have, whichever tags its docs entries have.
+      if (id === 'documented-component') {
         return {
           id,
           type: 'component',
           tags: ['new'],
-          children: ['mixed-component--new', 'mixed-component--old'],
+          children: ['documented-component--docs', 'documented-component--one'],
         }
       }
-      if (id === 'mixed-component--new') {
-        return { id, type: 'story', parent: 'mixed-component', tags: ['new'] }
+      if (id === 'documented-component--docs') {
+        return { id, type: 'docs', parent: 'documented-component', tags: [] }
       }
-      if (id === 'mixed-component--old') {
-        return { id, type: 'story', parent: 'mixed-component', tags: [] }
+      if (id === 'documented-component--one') {
+        return {
+          id,
+          type: 'story',
+          parent: 'documented-component',
+          tags: ['new'],
+        }
       }
       return { type: 'component', tags: [], children: [] }
     }),
@@ -494,7 +500,7 @@ describe('useBadgesToDisplay', () => {
     const story: Parameters<typeof useBadgesToDisplay>[0] = {
       context: 'sidebar',
       parameters,
-      parent: 'mixed-component',
+      parent: 'documented-component',
       tags: ['new'],
       type: 'story',
     }
@@ -507,7 +513,7 @@ describe('useBadgesToDisplay', () => {
       expect(result.current).toHaveLength(0)
     })
 
-    it('shows the badge of a story when a sibling story lacks its tag', () => {
+    it('shows the badge of a story when the docs entry of its component lacks the tag', () => {
       const { result } = renderHook(() =>
         useBadgesToDisplay({ ...story, legacyTagIntersection: true }),
       )
@@ -515,7 +521,7 @@ describe('useBadgesToDisplay', () => {
       expect(result.current.map(({ tag }) => tag)).toEqual(['new'])
     })
 
-    it('shows the badge of a story when a sibling story lacks its tag by default', () => {
+    it('shows the badge of a story when the docs entry of its component lacks the tag by default', () => {
       const { result } = renderHook(() => useBadgesToDisplay(story))
 
       expect(result.current.map(({ tag }) => tag)).toEqual(['new'])
