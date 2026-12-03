@@ -69,12 +69,12 @@
     "@eslint/js": "^9.39.5",
     "@semantic-release/github": "^12.0.11",
     "@semantic-release/npm": "^13.2.0",
-    "@storybook/addon-a11y": "11.0.0-beta.3",
-    "@storybook/addon-docs": "11.0.0-beta.3",
-    "@storybook/addon-mcp": "11.0.0-beta.3",
-    "@storybook/addon-vitest": "11.0.0-beta.3",
+    "@storybook/addon-a11y": "11.0.1",
+    "@storybook/addon-docs": "11.0.1",
+    "@storybook/addon-mcp": "11.0.1",
+    "@storybook/addon-vitest": "11.0.1",
     "@storybook/icons": "^2.2.0",
-    "@storybook/react-vite": "11.0.0-beta.3",
+    "@storybook/react-vite": "11.0.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
@@ -93,7 +93,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-storybook": "11.0.0-beta.3",
+    "eslint-plugin-storybook": "11.0.1",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
     "jsdom": "^31.0.1",
@@ -106,7 +106,7 @@
     "react-dom": "^19.3.1",
     "rimraf": "^6.1.4",
     "semantic-release": "^26.0.1",
-    "storybook": "11.0.0-beta.3",
+    "storybook": "11.0.1",
     "tosource": "2.0.0-alpha.3",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
@@ -116,7 +116,7 @@
     "zx": "^8.8.5"
   },
   "peerDependencies": {
-    "storybook": "^11.0.0-beta.3"
+    "storybook": "^11.0.0"
   },
   "engines": {
     "node": ">=22.19.1"
